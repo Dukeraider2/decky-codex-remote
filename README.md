@@ -221,7 +221,7 @@ It is not included in the Decky package.
 
 On the Remote page, focus **Hold to dictate**, hold A while speaking, and release to transcribe into the Message field. Touch and hold also works. Back or focus loss cancels. Review the draft and press Send. Clips expire after 20 seconds.
 
-This development build uses the unprivileged Deck user's existing hardware pilot installation: `~/codex-stt-pilot/build/bin/whisper-cli` with Vulkan support and `~/codex-stt-pilot/tiny.bin` (the English tiny model). The backend captures mono 16 kHz PCM with parec and removes temporary audio after transcription. Installation of the engine and model is currently manual.
+This development build uses the unprivileged Deck user's existing hardware pilot installation: `~/codex-stt-pilot/build/bin/whisper-cli` with Vulkan support and `~/codex-stt-pilot/tiny.bin` (the English tiny model). The backend captures mono 16 kHz PCM with parec and removes temporary audio after transcription. Installation of the engine and model is currently manual. Opening the dictation control checks the engine, model and capture utility before recording. If a prerequisite is missing, the control shows what to install. Reopen the panel after setup.
 
 Auto samples CPU and GPU utilization over 300 ms. It tries Vulkan below 85% average GPU use, otherwise CPU below 80% CPU use. If both remain busy it rechecks for up to about 1.2 seconds. An engine failure or timeout triggers one attempt on the alternate backend. These are pilot thresholds; the router does not yet consume live game frame times.
 

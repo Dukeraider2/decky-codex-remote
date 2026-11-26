@@ -33,6 +33,9 @@ class Plugin:
         Plugin._client.disconnect()
         decky_plugin.logger.info("Codex Remote backend unloaded")
 
+    async def dictation_readiness(self) -> str:
+        return Plugin._dictation.prerequisites()
+
     async def start_dictation(self, session: str) -> None:
         await Plugin._dictation.start(session)
 

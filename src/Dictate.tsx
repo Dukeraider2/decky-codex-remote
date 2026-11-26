@@ -2,6 +2,7 @@ import { callable } from "@decky/api";
 import { Focusable, GamepadButton } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 
+const readiness = callable<[], string>("dictation_readiness");
 const start = callable<[string], void>("start_dictation");
 const finish = callable<[string], {text: string; backend: string}>("finish_dictation");
 const cancel = callable<[string], void>("cancel_dictation");
@@ -11,6 +12,18 @@ type Recording = { id: string; ready: Promise<void>; released: boolean; timeout:
 export function Dictate({ onText }: { onText: (text: string) => void }) {
   const active = useRef<Recording | null>(null);
   const [message, setMessage] = useState("Hold to dictate");
+
+  const [availability, setAvailability] = useState("Checking microphone tools…");
+
+  useEffect(() => {
+    let mounted = true;
+    readiness().then(reason => {
+      if (mounted) setAvailability(reason);
+    }).catch(error => {
+      if (mounted) setAvailability(String(error));
+    });
+    return () => { mounted = false; };
+  }, []);
 
   function discard() {
     const recording = active.current;
@@ -33,7 +46,7 @@ export function Dictate({ onText }: { onText: (text: string) => void }) {
   }, []);
 
   function begin() {
-    if (active.current) return;
+    if (availability || active.current) return;
     const id = crypto.randomUUID();
     const recording = { id, ready: start(id), released: false, timeout: window.setTimeout(discard, 20000) };
     active.current = recording;
@@ -78,5 +91,6 @@ export function Dictate({ onText }: { onText: (text: string) => void }) {
     onPointerDown={e => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); begin(); } }}
     onPointerUp={() => void release()} onPointerCancel={discard}
     onGamepadBlur={discard} onBlur={discard}
-  >{message}</Focusable>;
+  aria-disabled={Boolean(availability)}
+  >{availability || message}</Focusable>;
 }

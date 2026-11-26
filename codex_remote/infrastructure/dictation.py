@@ -2,6 +2,7 @@
 from array import array
 import asyncio
 import os
+import shutil
 import signal
 import tempfile
 import wave
@@ -54,15 +55,29 @@ class Dictation:
         self.pending = None
         self.timer = None
 
+    @staticmethod
+    def prerequisites():
+        root = Path.home() / "codex-stt-pilot"
+        engine = root / "build/bin/whisper-cli"
+        model = root / "tiny.bin"
+        if os.geteuid() == 0:
+            return "Dictation requires the unprivileged Deck user."
+        if not engine.is_file() or not os.access(engine, os.X_OK):
+            return "Install an executable whisper-cli at ~/codex-stt-pilot/build/bin/whisper-cli."
+        if not model.is_file() or not os.access(model, os.R_OK):
+            return "Install the readable English tiny model at ~/codex-stt-pilot/tiny.bin."
+        if not shutil.which("parec"):
+            return "Microphone capture requires parec on the plugin process PATH."
+        return ""
+
     async def start(self, session):
         async with self.lock:
             if self.session:
                 raise RuntimeError("Another dictation is active.")
-            if os.geteuid() == 0:
-                raise RuntimeError("Dictation requires the unprivileged Deck user.")
+            error = self.prerequisites()
+            if error:
+                raise RuntimeError(error)
             self.root = Path.home() / "codex-stt-pilot"
-            if not all((self.root / name).is_file() for name in ("build/bin/whisper-cli", "tiny.bin")):
-                raise RuntimeError("Install the pilot whisper-cli and tiny.en model first.")
             self.finishing = False
             self.capture = await asyncio.create_subprocess_exec(
                 "parec", "--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=25",
@@ -80,7 +95,7 @@ class Dictation:
             self.pending.cancel()
             await stop(self.capture)
             await asyncio.gather(self.pending, return_exceptions=True)
-            self.session = None
+            self.pending = self.capture = self.timer = self.session = None
 
     async def finish(self, session):
         async with self.lock:
