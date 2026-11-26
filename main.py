@@ -15,7 +15,11 @@ from codex_remote.infrastructure.discovery import LanDiscovery
 from codex_remote.infrastructure.settings_store import SettingsStore
 
 
+from codex_remote.infrastructure.dictation import Dictation
+
+
 class Plugin:
+    _dictation = Dictation()
     _client = CodexAppClient()
     _discovery = LanDiscovery()
     _diagnostics = ConnectivityDiagnostics()
@@ -25,8 +29,18 @@ class Plugin:
         Plugin._client.configure(Plugin._read_settings(self))
 
     async def _unload(self) -> None:
+        await Plugin._dictation.cancel()
         Plugin._client.disconnect()
         decky_plugin.logger.info("Codex Remote backend unloaded")
+
+    async def start_dictation(self, session: str) -> None:
+        await Plugin._dictation.start(session)
+
+    async def finish_dictation(self, session: str) -> dict:
+        return await Plugin._dictation.finish(session)
+
+    async def cancel_dictation(self, session: str) -> None:
+        await Plugin._dictation.cancel(session)
 
     async def get_settings(self) -> dict[str, Any]:
         return Plugin._read_settings(self)
