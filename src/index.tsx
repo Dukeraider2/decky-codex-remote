@@ -1,4 +1,4 @@
-import { Dictate } from "./Dictate";
+import { listenForDictation, setDraft as setReply, useDraft } from "./Dictate";
 import {
   callable,
   definePlugin,
@@ -1050,8 +1050,8 @@ const CodexRemotePanel: FC = () => {
   const [state, setState] = useState<CodexState>(defaultState);
   const [settings, setLocalSettings] = useState<Settings>(defaultSettings);
   const [page, setPage] = useState<PageId>("remote");
-  const messageInput = useRef<HTMLInputElement>(null);
-  const [reply, setReply] = useState("");
+
+  const reply = useDraft();
   const [chatQuery, setChatQuery] = useState("");
   const [connectionMessage, setConnectionMessage] = useState("");
   const [actionMessage, setActionMessage] = useState("");
@@ -1390,24 +1390,13 @@ const CodexRemotePanel: FC = () => {
                   ))}
                 </div>
                 <input
-                  ref={messageInput}
                   aria-label="Message"
                   className="codexRemoteInput"
                   placeholder="Message"
                   value={reply}
                   onChange={(event) => setReply(event.target.value)}
                 />
-                <Dictate key={state.threadId} onText={text => {
-                  const input = messageInput.current;
-                  if (!input) return;
-                  const start = input.selectionStart ?? input.value.length;
-                  const end = input.selectionEnd ?? start;
-                  const before = input.value.slice(0, start);
-                  const after = input.value.slice(end);
-                  const insertion = (before && !/\s$/.test(before) ? " " : "") + text;
-                  setReply(before + insertion + (after && !/^\s/.test(after) ? " " : "") + after);
-                  requestAnimationFrame(() => input.setSelectionRange(start + insertion.length, start + insertion.length));
-                }} />
+                <small>Hold ••• to dictate. Release to add text.</small>
                 <div className="codexRemoteActionGrid">
                   <CodexButton compact variant="primary" onClick={() => runAction("reply", reply)} disabled={!reply.trim()}>
                     Send
@@ -1723,12 +1712,14 @@ const CodexRemotePanel: FC = () => {
 };
 
 export default definePlugin(() => {
+  const stopDictation = listenForDictation();
   toaster.toast({
     title: "Codex Remote",
     body: "Ready to connect to Codex App Server.",
   });
 
   return {
+    onDismount: stopDictation,
     name: "Codex Remote",
     titleView: <div className="codexRemotePluginTitle">Codex</div>,
     content: <CodexRemotePanel />,
